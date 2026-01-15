@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        form input {
+            margin: 5px;
+            padding: 6px;
+        }
+
+        button {
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Customer Management</h2>
+
+<form id="customerForm">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Password (min 6 chars)" required>
+    <input type="text" id="phone" placeholder="Phone (10 digits)" required>
+    <input type="text" id="place" placeholder="Place" required>
+    <button type="submit" id="submitBtn">Add Customer</button>
+</form>
+
+<div id="errorMsg" class="error"></div>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Place</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody id="customerTable"></tbody>
+</table>
+
+<script>
+    const API_URL = "http://localhost:8080/customers";
+
+    const form = document.getElementById("customerForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const tableBody = document.getElementById("customerTable");
+    const errorMsg = document.getElementById("errorMsg");
+
+    const nameInput = document.getElementById("name");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const phoneInput = document.getElementById("phone");
+    const placeInput = document.getElementById("place");
+
+    let editCustomerId = null; // 🔑 KEY FOR UPDATE
+
+    loadCustomers();
+
+    function loadCustomers() {
+        fetch(API_URL)
+            .then(res => res.json())
+            .then(customers => {
+                tableBody.innerHTML = "";
+                customers.forEach(c => {
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td>${c.id}</td>
+                            <td>${c.name}</td>
+                            <td>${c.email}</td>
+                            <td>${c.phone}</td>
+                            <td>${c.place}</td>
+                            <td>
+                                <button onclick="editCustomer(${c.id}, '${c.name}', '${c.email}', '${c.phone}', '${c.place}')">Edit</button>
+                                <button onclick="deleteCustomer(${c.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        errorMsg.innerText = "";
+
+        const customer = {
+            name: nameInput.value.trim(),
+            email: emailInput.value.trim(),
+            password: passwordInput.value.trim(),
+            phone: phoneInput.value.trim(),
+            place: placeInput.value.trim()
+        };
+
+        if (editCustomerId === null) {
+            // CREATE
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(customer)
+            })
+                .then(handleResponse)
+                .then(() => resetForm());
+        } else {
+            // UPDATE
+            fetch(`${API_URL}/${editCustomerId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(customer)
+            })
+                .then(handleResponse)
+                .then(() => resetForm());
+        }
+    });
+
+    function editCustomer(id, name, email, phone, place) {
+        editCustomerId = id;
+
+        nameInput.value = name;
+        emailInput.value = email;
+        phoneInput.value = phone;
+        placeInput.value = place;
+        passwordInput.value = ""; // force re-entry
+
+        submitBtn.innerText = "Update Customer";
+    }
+
+    function deleteCustomer(id) {
+        fetch(`${API_URL}/${id}`, { method: "DELETE" })
+            .then(() => loadCustomers());
+    }
+
+    function resetForm() {
+        form.reset();
+        editCustomerId = null;
+        submitBtn.innerText = "Add Customer";
+        loadCustomers();
+    }
+
+    function handleResponse(response) {
+        if (!response.ok) {
+            return response.json().then(err => { throw err; });
+        }
+        return response.json();
+    }
+</script>
+
+</body>
+</html>
