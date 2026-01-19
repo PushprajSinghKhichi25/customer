@@ -49,12 +49,14 @@ class CustomerControllerTest {
     private Customer sampleCustomer() {
         Customer c = new Customer();
         c.setId(1L);
-        c.setName("John Doe");
+        c.setName("John Doe");              // NOT blank
         c.setEmail("john@example.com");
-        c.setPhone("1234567890");
-        c.setPlace("New York");
+        c.setPassword("Secret@123");
+        c.setPhone("9876543210");           // NOT blank
+        c.setPlace("New York");             // NOT blank
         return c;
     }
+
 
 
 
@@ -104,7 +106,7 @@ class CustomerControllerTest {
     @Test
     void updateCustomer() throws Exception {
         Customer updated = sampleCustomer();
-        updated.setName("Jane Doe");
+        updated.setName("Jane Doe");   // still valid
 
         when(customerService.update(eq(1L), any(Customer.class)))
                 .thenReturn(updated);
@@ -115,6 +117,7 @@ class CustomerControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Jane Doe"));
     }
+
 
 
 
