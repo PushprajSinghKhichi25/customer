@@ -8,6 +8,7 @@ import jakarta.validation.constraints.*;
 public class Customer {
 
     @Id
+    // indicates that the database is responsible for generating and managing primary key values.
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -30,6 +31,7 @@ public class Customer {
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 
+    @Column(unique = true)
     @Pattern(regexp = "\\d{10}", message = "Phone must be 10 digits")
     private String phone;
 

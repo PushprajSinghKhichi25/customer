@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class CustomerApplication {
 
 	public static void main(String[] args) {
+		// SpringApplication.run creates a container that will contain all objects of our projects.
 		SpringApplication.run(CustomerApplication.class, args);
 	}
 

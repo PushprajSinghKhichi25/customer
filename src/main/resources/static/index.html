@@ -11,31 +11,40 @@
         }
 
         form input {
+        /*    // It adds 6 pixels of space inside the input field,*/
+        /*// margin → space outside the element*/
             margin: 5px;
             padding: 6px;
         }
 
         button {
+            /*// Cursor changes to a hand*/
             padding: 6px 10px;
             cursor: pointer;
         }
 
         table {
+            /*Makes the table take 100% of its parent container’s width*/
             width: 100%;
+            /*Without this, each cell (td, th) has its own border, causing double lines*/
+            /*This is almost always used when styling tables cleanly.*/
             border-collapse: collapse;
+            /*Adds space above the table*/
             margin-top: 20px;
         }
-
+        /*This means apply the same styles to both:*/
+        /* th → table header cells, td-> table data cells*/
         th, td {
+            /*Adds a border around each cell, #ccc → light gray color*/
             border: 1px solid #ccc;
             padding: 8px;
             text-align: center;
         }
-
+        /*Header looks different from data*/
         th {
             background-color: #f2f2f2;
         }
-
+        /*Errors stand out visually*/
         .error {
             color: red;
             margin-top: 10px;
@@ -45,20 +54,23 @@
 <body>
 
 <h2>Customer Management</h2>
-
+<!--Creates a form to collect user input-->
 <form id="customerForm">
     <input type="text" id="name" placeholder="Name" required>
     <input type="email" id="email" placeholder="Email" required>
     <input type="password" id="password" placeholder="Password (min 6 chars)" required>
     <input type="text" id="phone" placeholder="Phone (10 digits)" required>
     <input type="text" id="place" placeholder="Place" required>
+<!--    Text dynamically changes to “Update Customer” when editing.-->
     <button type="submit" id="submitBtn">Add Customer</button>
 </form>
-
+<!--Used to show backend or validation errors-->
 <div id="errorMsg" class="error"></div>
 
 <table>
+<!--    Defines the header row (column titles).-->
     <thead>
+<!--    tr- table row , th- table hading-->
     <tr>
         <th>ID</th>
         <th>Name</th>
@@ -68,35 +80,49 @@
         <th>Actions</th>
     </tr>
     </thead>
+<!--    Holds the actual data rows. The id="customerTable" suggests it will be filled dynamically using JavaScript-->
     <tbody id="customerTable"></tbody>
 </table>
 
 <script>
+<!-- This is the backend endpoint, Usually a REST API   -->
     const API_URL = "http://localhost:8080/customers";
-
+    // You’re using document.getElementById() to connect HTML elements to JavaScript variables.
     const form = document.getElementById("customerForm");
     const submitBtn = document.getElementById("submitBtn");
+    // JavaScript will insert table rows dynamically here.
     const tableBody = document.getElementById("customerTable");
     const errorMsg = document.getElementById("errorMsg");
-
+    // const is a variable declaration keyword whose value cannot be changed.
     const nameInput = document.getElementById("name");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
     const phoneInput = document.getElementById("phone");
     const placeInput = document.getElementById("place");
 
+    // This variable stores which customer is being edited.
+    // When user clicks Edit, this will be set to that customer’s id
+    // let is a JavaScript keyword used to declare variables whose value can change.
     let editCustomerId = null; // 🔑 KEY FOR UPDATE
-
+    // This is why the table fills as soon as the page opens.
     loadCustomers();
-
+    // Fetch all customers from backend and display them in the table
     function loadCustomers() {
+        // Sends a GET request. Backend returns customer data as JSON
         fetch(API_URL)
+            // Converts HTTP response into JavaScript objects
+            // Now customers is an array of objects
             .then(res => res.json())
             .then(customers => {
+                // Prevents duplicate rows
+                // Clears old data before adding fresh data
                 tableBody.innerHTML = "";
+                // loop through customers. c represents one customer object
                 customers.forEach(c => {
+                    // Dynamically add table rows. Allows embedding variables using ${}
                     tableBody.innerHTML += `
                         <tr>
+<!--                        ${} modern way to concatenate string.-->
                             <td>${c.id}</td>
                             <td>${c.name}</td>
                             <td>${c.email}</td>
@@ -110,13 +136,20 @@
                     `;
                 });
             });
-    }
+    }// page loads-> leadCustomers runs-> get call-> backend returns json-> js creates table rows dynamically-> edit/delete buttons become active
 
+    // Listens for the form submit event
+// Runs this function when the user clicks Submit
     form.addEventListener("submit", function (e) {
+        // Prevents browser’s default behavior (page refresh)
+        // Without this, your API call would never complete.
         e.preventDefault();
+        // Clears any previous error message. Ensures fresh validation feedback
         errorMsg.innerText = "";
 
         const customer = {
+            // .trim() removes leading/trailing spaces
+            // Creates a plain JS object. This object will be sent to the backend as JSON
             name: nameInput.value.trim(),
             email: emailInput.value.trim(),
             password: passwordInput.value.trim(),
@@ -127,10 +160,13 @@
         if (editCustomerId === null) {
             // CREATE
             fetch(API_URL, {
+                // JSON.stringify() converts JS object → JSON string
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(customer)
             })
+                // handleResponse → checks success or errors.
+                // resetForm() → clears form + reloads data
                 .then(handleResponse)
                 .then(() => resetForm());
         } else {
@@ -152,8 +188,9 @@
         emailInput.value = email;
         phoneInput.value = phone;
         placeInput.value = place;
+        // Clear password field
         passwordInput.value = ""; // force re-entry
-
+        // Change button text
         submitBtn.innerText = "Update Customer";
     }
 
@@ -161,14 +198,18 @@
         fetch(`${API_URL}/${id}`, { method: "DELETE" })
             .then(() => loadCustomers());
     }
-
+    // RESET UI & STATE
     function resetForm() {
+        // equivalent to refreshing the form without reloading the page
         form.reset();
+        // Switches form back to CREATE mode
         editCustomerId = null;
+        // Changes UI from Update → Add
         submitBtn.innerText = "Add Customer";
         loadCustomers();
     }
 
+    // CENTRALIZED ERROR HANDLING
     function handleResponse(response) {
         if (!response.ok) {
             return response.json().then(err => { throw err; });
